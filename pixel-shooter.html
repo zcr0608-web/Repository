@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>像素突擊 Pixel Shooter</title><style>*{box-sizing:border-box}body{margin:0;background:#101827;color:#fff;font:16px monospace;text-align:center}h2{margin:10px}#bar{display:flex;justify-content:space-around;margin:8px}canvas{background:#18283a;border:4px solid #6de0c2;width:min(96vw,640px);height:auto;image-rendering:pixelated;touch-action:none}button{background:#6de0c2;border:0;padding:10px 22px;font:bold 16px monospace;border-radius:6px}</style><h2>🟩 像素突擊</h2><div id="bar"><span>❤️ <b id="hp">3</b></span><span>⭐ <b id="score">0</b></span></div><canvas id="g" width="320" height="420"></canvas><p>鍵盤 WASD 移動、滑鼠瞄準射擊<br>手機：按住並拖曳移動，自動射擊</p><button onclick="reset()">重新開始</button><script>
+const c=document.querySelector('#g'),x=c.getContext('2d'),hp=document.querySelector('#hp'),sc=document.querySelector('#score');let p={x:160,y:350},keys={},shots=[],foes=[],score=0,life=3,frame=0,dead=false,aim={x:160,y:100},touch=false;
+onkeydown=e=>keys[e.key.toLowerCase()]=1;onkeyup=e=>keys[e.key.toLowerCase()]=0;
+function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*320/r.width,y:(e.clientY-r.top)*420/r.height}}
+c.onpointerdown=e=>{touch=e.pointerType!=='mouse';c.setPointerCapture(e.pointerId);aim=pos(e);if(touch){p.x=aim.x;p.y=aim.y}};c.onpointermove=e=>{if(e.buttons){aim=pos(e);if(touch){p.x=aim.x;p.y=aim.y}}};c.onpointerup=()=>touch=false;
+function reset(){p={x:160,y:350};shots=[];foes=[];score=0;life=3;frame=0;dead=false;sc.textContent=0;hp.textContent=3;loop()}
+function loop(){if(dead)return;frame++;if(keys.a||keys.arrowleft)p.x-=2.5;if(keys.d||keys.arrowright)p.x+=2.5;if(keys.w||keys.arrowup)p.y-=2.5;if(keys.s||keys.arrowdown)p.y+=2.5;p.x=Math.max(8,Math.min(312,p.x));p.y=Math.max(8,Math.min(412,p.y));
+if(frame%18===0)foes.push({x:Math.random()*280+20,y:-8});
+if(frame%10===0){let t=foes.sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(t){let dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy)||1;shots.push({x:p.x,y:p.y,vx:dx/d*5,vy:dy/d*5})}}
+x.clearRect(0,0,320,420);x.fillStyle='#263d50';for(let i=0;i<30;i++)x.fillRect((i*47)%320,(i*71+frame)%420,2,2);
+x.fillStyle='#55e6ad';x.fillRect(p.x-7,p.y-7,14,14);x.fillStyle='#fff';x.fillRect(p.x-2,p.y-3,4,4);
+shots.forEach(s=>{s.x+=s.vx;s.y+=s.vy;x.fillStyle='#ffe66d';x.fillRect(s.x-2,s.y-2,4,4)});
+foes.forEach(f=>{let dx=p.x-f.x,dy=p.y-f.y,d=Math.hypot(dx,dy)||1;f.x+=dx/d*.7;f.y+=dy/d*.7;x.fillStyle='#ff5d73';x.fillRect(f.x-7,f.y-7,14,14);x.fillStyle='#fff';x.fillRect(f.x-3,f.y-2,2,2);x.fillRect(f.x+2,f.y-2,2,2)});
+shots=shots.filter(s=>s.x>0&&s.x<320&&s.y>0&&s.y<420);foes=foes.filter(f=>{let hit=shots.some(s=>Math.abs(s.x-f.x)<9&&Math.abs(s.y-f.y)<9);if(hit){shots=shots.filter(s=>!(Math.abs(s.x-f.x)<9&&Math.abs(s.y-f.y)<9));score++;sc.textContent=score;return false}if(Math.hypot(f.x-p.x,f.y-p.y)<13){life--;hp.textContent=life;if(life<=0){dead=true;x.fillStyle='#fff';x.font='22px monospace';x.fillText('GAME OVER',91,205);return false}return false}return f.y<440});
+if(!dead)requestAnimationFrame(loop)}
+loop();
+</script>
