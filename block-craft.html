@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>方塊世界 Block Craft</title><style>body{margin:0;background:#182638;color:white;text-align:center;font:15px monospace}h3{margin:8px}canvas{width:100%;max-width:600px;image-rendering:pixelated;touch-action:none;background:#8bd6ff}button{padding:10px;margin:4px;background:#65d69a;border:0;border-radius:6px;font-weight:bold}#info{margin:5px}</style><h3>🧱 方塊世界 Block Craft</h3><div id="info">木頭：<b id="wood">0</b>　模式：<b id="mode">挖掘</b></div><canvas id="c" width="320" height="240"></canvas><div><button onclick="move(-1)">◀</button><button onclick="move(1)">▶</button><button onclick="jump()">跳躍</button><button onclick="toggle()">挖掘／放置</button></div><p>點擊方塊可挖掘或放置；收集木頭來建造！</p><script>
+const c=document.querySelector('#c'),g=c.getContext('2d'),W=32,H=24,S=16;let map=[],px=5,py=8,wood=0,place=false,vy=0;
+for(let x=0;x<W;x++){let h=12+Math.floor(Math.sin(x*.5)*2+Math.sin(x*.19)*2);map[x]=[];for(let y=0;y<H;y++)map[x][y]=y<h?0:y===h?1:y<h+4?2:3}
+function draw(){g.clearRect(0,0,320,240);for(let x=0;x<W;x++)for(let y=0;y<H;y++){let b=map[x][y];if(b){g.fillStyle=['','#54b948','#956239','#777'][b];g.fillRect(x*S,y*S,S,S);g.strokeStyle='#0002';g.strokeRect(x*S,y*S,S,S)}}g.fillStyle='#efc28b';g.fillRect(px*S+3,py*S,10,13);g.fillStyle='#245';g.fillRect(px*S+4,py*S+4,3,3);g.fillRect(px*S+9,py*S+4,3,3);requestAnimationFrame(draw)}
+function ground(){return map[Math.max(0,Math.min(W-1,px))][Math.min(H-1,py+1)]!==0}
+function move(d){px=Math.max(0,Math.min(W-1,px+d));if(!ground())py=Math.min(H-2,py+1)}
+function jump(){if(ground())py=Math.max(0,py-3)}
+function toggle(){place=!place;document.querySelector('#mode').textContent=place?'放置':'挖掘'}
+c.onclick=e=>{let r=c.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*320/r.width/16),y=Math.floor((e.clientY-r.top)*240/r.height/16);if(Math.abs(x-px)>4||Math.abs(y-py)>4)return;if(place){if(wood>0&&map[x][y]===0){map[x][y]=2;wood--}}else if(map[x][y]){if(map[x][y]===2)wood++;map[x][y]=0}document.querySelector('#wood').textContent=wood};
+onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1);if(e.key===' '||e.key==='ArrowUp')jump()};draw();
+</script>
