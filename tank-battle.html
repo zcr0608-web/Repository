@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>鋼鐵戰線 Tank Battle</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101820;color:#eaf2e3;font:15px monospace;text-align:center}h2{margin:10px 0 5px;color:#f4d06f}#hud{display:flex;justify-content:space-around;max-width:620px;margin:8px auto}canvas{display:block;width:min(96vw,620px);height:auto;margin:auto;border:3px solid #849b87;background:#263b32;image-rendering:pixelated;touch-action:none}button{font: bold 15px monospace;background:#d5a94e;color:#18221d;border:0;border-radius:7px;padding:10px 14px;margin:4px;touch-action: manipulation}#pad{display:flex;justify-content:center;align-items:center;gap:10px;max-width:620px;margin:6px auto}#move{display:grid;grid-template-columns:42px 42px 42px;gap:3px}#move button{padding:10px 0;margin:0}#fire{background:#d75b45;color:white;padding:22px 18px}small{color:#b9c8bd}
+</style>
+<h2>⚔️ 鋼鐵戰線 TANK BATTLE</h2>
+<div id="hud"><span>❤️ 裝甲 <b id="hp">3</b></span><span>★ 戰績 <b id="score">0</b></span><span>🌊 波次 <b id="wave">1</b></span></div>
+<canvas id="game" width="320" height="400"></canvas>
+<div id="pad"><div id="move"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><button data-k="down">▼</button><button data-k="right">▶</button></div><button id="fire">開火<br>●</button></div>
+<div><button onclick="restart()">重新開始</button></div><small>鍵盤：方向鍵／WASD 移動，空白鍵或 Enter 開火。手機：方向鍵＋開火。</small>
+<script>
+const c=document.getElementById('game'),g=c.getContext('2d'),$=id=>document.getElementById(id);
+let player,enemies,bullets,rocks,keys={},score,hp,wave,tick,over,fireHeld=false;
+function restart(){player={x:160,y:340,d:'up',cool:0};enemies=[];bullets=[];rocks=[];score=0;hp=3;wave=1;tick=0;over=false;for(let i=0;i<8;i++)rocks.push({x:20+(i%4)*80,y:65+Math.floor(i/4)*80});$('hp').textContent=hp;$('score').textContent=0;$('wave').textContent=wave;requestAnimationFrame(loop)}
+onkeydown=e=>{let k=e.key.toLowerCase();keys[k]=1;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault()};
+onkeyup=e=>keys[e.key.toLowerCase()]=0;
+document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();keys[k]=1};['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>keys[k]=0))});
+$('fire').onpointerdown=e=>{e.preventDefault();fireHeld=true};['pointerup','pointerleave','pointercancel'].forEach(t=>$('fire').addEventListener(t,()=>fireHeld=false));
+function shoot(t,enemy=false){let v={up:[0,-5],down:[0,5],left:[-5,0],right:[5,0]}[t.d];bullets.push({x:t.x+8,y:t.y+8,vx:v[0],vy:v[1],enemy})}
+function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
+function tank(t,col){rect(t.x+2,t.y+1,12,14,'#18221d');rect(t.x,t.y+3,16,10,col);rect(t.x+5,t.y+5,6,6,'#293c30');let [dx,dy]={up:[6,-6],down:[6,16],left:[-6,6],right:[16,6]}[t.d];rect(t.x+dx,t.y+dy,4,8,'#d9d9a0')}
+function loop(){if(over)return;tick++;
+if(!over){let d=player.d,spd=2;let nx=player.x,ny=player.y;
+if(keys.arrowup||keys.w||keys.up){d='up';ny-=spd}else if(keys.arrowdown||keys.s||keys.down){d='down';ny+=spd}else if(keys.arrowleft||keys.a||keys.left){d='left';nx-=spd}else if(keys.arrowright||keys.d||keys.right){d='right';nx+=spd}
+player.d=d;if(!blocked(nx,ny)) {player.x=nx;player.y=ny}
+if((keys[' ']||keys.enter||fireHeld)&&player.cool<=0){shoot(player);player.cool=18}player.cool=Math.max(0,player.cool-1)}
+if(tick%100===0){let side=Math.floor(Math.random()*4),e={x:side===0?4:side===1?300:Math.random()*300,y:side===2?4:side===3?380:Math.random()*360,d:'down',cool:50};enemies.push(e)}
+enemies.forEach(e=>{if(tick%35===0){let dx=player.x-e.x,dy=player.y-e.y;e.d=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up')}let v={up:[0,-.7],down:[0,.7],left:[-.7,0],right:[.7,0]}[e.d],nx=e.x+v[0],ny=e.y+v[1];if(!blocked(nx,ny)) {e.x=nx;e.y=ny}else e.d=['up','down','left','right'][Math.random()*4|0];if(--e.cool<=0){shoot(e,true);e.cool=100+Math.random()*50|0}});
+bullets.forEach(b=>{b.x+=b.vx;b.y+=b.vy});
+bullets=bullets.filter(b=>b.x>0&&b.x<320&&b.y>0&&b.y<400&&!rocks.some(r=>b.x>r.x&&b.x<r.x+18&&b.y>r.y&&b.y<r.y+18));
+for(let b of bullets){if(b.enemy){if(Math.abs(b.x-player.x-8)<10&&Math.abs(b.y-player.y-8)<10){b.dead=1;hp--;$('hp').textContent=hp;if(hp<=0)end()}}else for(let e of enemies)if(!e.dead&&Math.abs(b.x-e.x-8)<11&&Math.abs(b.y-e.y-8)<11){e.dead=1;b.dead=1;score+=10;$('score').textContent=score}}
+bullets=bullets.filter(b=>!b.dead);enemies=enemies.filter(e=>!e.dead);
+if(score>=wave*50){wave++;$('wave').textContent=wave}
+draw();requestAnimationFrame(loop)}
+function blocked(x,y){return x<0||x>304||y<0||y>384||rocks.some(r=>x+14>r.x&&x<r.x+18&&y+14>r.y&&y<r.y+18)}
+function draw(){rect(0,0,320,400,'#314b3d');for(let y=0;y<400;y+=16)for(let x=0;x<320;x+=16)if((x+y)%5===0)rect(x+7,y+7,2,2,'#3e5b48');rocks.forEach(r=>{rect(r.x,r.y,18,18,'#89918a');rect(r.x+3,r.y+3,12,12,'#68766f');rect(r.x+5,r.y+5,3,2,'#aeb7a7')});tank(player,'#5ed08b');enemies.forEach(e=>tank(e,'#d65b4b'));bullets.forEach(b=>rect(b.x-2,b.y-2,4,4,b.enemy?'#ff8b63':'#ffe27a'));if(over){rect(45,165,230,65,'#101820');g.fillStyle='white';g.font='20px monospace';g.fillText('MISSION FAILED',75,205)}}
+function end(){over=true;draw()}
+restart();
+</script></html>
